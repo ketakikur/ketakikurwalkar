@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ketaki Kurwalkar — Architecture & Design</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { margin:0; padding:0; box-sizing:border-box; }
+:root {
+  --ink:#0C0F0D; --parchment:#EEE8E4;
+  --rose:#C9849A; --sage:#8BAF8E; --muted:#7A8C80;
+}
+html { scroll-behavior:smooth; }
+body {
+  background:var(--ink); color:var(--parchment);
+  font-family:'Cormorant Garamond',Georgia,serif;
+  overflow-x:hidden; cursor:none;
+}
+body::before {
+  content:''; position:fixed; inset:0;
+  background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity:.025; pointer-events:none; z-index:9000;
+  animation:grain .5s steps(2) infinite;
+}
+@keyframes grain {
+  0%,100%{transform:translate(0,0)} 25%{transform:translate(-1%,1%)}
+  50%{transform:translate(1%,-1%)} 75%{transform:translate(-1%,-1%)}
+}
+
+/* Cursor */
+#cursor {
+  position:fixed; width:7px; height:7px;
+  background:var(--rose); border-radius:50%;
+  pointer-events:none; z-index:9999;
+  transform:translate(-50%,-50%);
+  transition:width .3s,height .3s;
+  mix-blend-mode:difference;
+}
+#cursor-ring {
+  position:fixed; width:32px; height:32px;
+  border:1px solid rgba(201,132,154,.4); border-radius:50%;
+  pointer-events:none; z-index:9998;
+  transform:translate(-50%,-50%);
+  transition:width .3s,height .3s;
+}
+
+/* Nav */
+nav {
+  position:fixed; top:0; left:0; right:0; z-index:300;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:2rem 3rem; mix-blend-mode:difference;
+}
+.nav-name {
+  font-family:'Space Mono',monospace; font-size:11px;
+  letter-spacing:.2em; color:var(--parchment);
+  text-transform:uppercase; text-decoration:none;
+}
+.nav-links { display:flex; gap:2.5rem; list-style:none; }
+.nav-links a {
+  font-family:'Space Mono',monospace; font-size:10px;
+  letter-spacing:.18em; color:var(--parchment);
+  text-decoration:none; text-transform:uppercase;
+  opacity:.6; transition:opacity .3s;
+}
+.nav-links a:hover { opacity:1; }
+
+/* ── INTRO ── */
+#intro {
+  position:relative; height:100vh; overflow:hidden;
+  display:flex; align-items:center; justify-content:center;
+}
+#three-canvas { position:absolute; inset:0; width:100vw; height:100vh; display:block; }
+.intro-text {
+  position:relative; z-index:2; text-align:center;
+  pointer-events:none; user-select:none;
+}
+.intro-tag {
+  font-family:'Space Mono',monospace; font-size:9px;
+  letter-spacing:.35em; color:rgba(201,132,154,.7);
+  text-transform:uppercase; margin-bottom:1.5rem;
+  opacity:0; animation:fadeup .9s .4s forwards;
+}
+.intro-name {
+  font-size:clamp(4rem,10vw,10rem); font-weight:300; line-height:.9;
+  letter-spacing:-.02em;
+  opacity:0; animation:fadeup .9s .65s forwards;
+}
+.intro-name em { font-style:italic; color:var(--rose); }
+.intro-hint {
+  margin-top:2.5rem;
+  font-family:'Space Mono',monospace; font-size:8px;
+  letter-spacing:.3em; color:rgba(238,232,228,.25);
+  text-transform:uppercase;
+  opacity:0; animation:fadeup .9s 1.1s forwards;
+}
+@keyframes fadeup {
+  from{opacity:0;transform:translateY(16px)} to{opacity:1;transform:translateY(0)}
+}
+.scroll-hint {
+  position:absolute; bottom:2.5rem; left:50%; transform:translateX(-50%);
+  display:flex; flex-direction:column; align-items:center; gap:.5rem; z-index:2;
+}
+.scroll-hint span {
+  font-family:'Space Mono',monospace; font-size:9px;
+  letter-spacing:.3em; color:rgba(122,140,128,.6); text-transform:uppercase;
+}
+.scroll-line {
+  width:1px; height:50px;
+  background:linear-gradient(to bottom,rgba(201,132,154,.5),transparent);
+  animation:sp 2s ease-in-out infinite;
+}
+@keyframes sp { 0%,100%{opacity:.3;transform:scaleY(.8)} 50%{opacity:.8;transform:scaleY(1)} }
+
+/* ── HERO ── */
+#hero {
+  min-height:100vh; display:flex; flex-direction:column; justify-content:flex-end;
+  padding:5rem 3rem; position:relative; overflow:hidden;
+}
+.hero-bg { position:absolute; inset:0; background:linear-gradient(135deg,#0C0F0D 0%,#141a16 50%,#0C0F0D 100%); }
+.hero-grid {
+  position:absolute; inset:0;
+  background-image:
+    linear-gradient(rgba(120,160,130,.04) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(120,160,130,.04) 1px,transparent 1px);
+  background-size:80px 80px;
+  animation:gridshift 22s linear infinite;
+}
+@keyframes gridshift { 0%{transform:translate(0,0)} 100%{transform:translate(80px,80px)} }
+.hero-eyebrow {
+  font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.3em;
+  color:var(--rose); text-transform:uppercase; margin-bottom:1.5rem;
+  position:relative; z-index:2;
+}
+.hero-name {
+  font-size:clamp(5rem,13vw,14rem); font-weight:300; line-height:.88;
+  letter-spacing:-.02em; position:relative; z-index:2;
+}
+.hero-name em { font-style:italic; color:var(--rose); }
+.hero-descriptor { position:absolute; right:3rem; bottom:5rem; text-align:right; z-index:2; }
+.hero-descriptor p {
+  font-family:'Space Mono',monospace; font-size:10px; letter-spacing:.15em;
+  color:var(--muted); text-transform:uppercase; line-height:2;
+}
+.hero-descriptor p span { color:var(--rose); }
+
+/* ── WORK ── */
+#work { padding:8rem 0 0; }
+.work-header {
+  padding:0 3rem; margin-bottom:5rem;
+  display:flex; justify-content:space-between; align-items:flex-end;
+}
+.section-label {
+  font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.35em;
+  color:var(--rose); text-transform:uppercase; margin-bottom:1rem;
+}
+.work-title { font-size:clamp(2.5rem,5vw,5rem); font-weight:300; line-height:1.1; }
+.work-count { font-family:'Space Mono',monospace; font-size:11px; color:var(--muted); letter-spacing:.1em; padding-bottom:.5rem; }
+
+/* Project rows */
+.project {
+  display:grid; grid-template-columns:1fr 1fr;
+  border-top:1px solid rgba(237,232,223,.07);
+  position:relative; cursor:none;
+  padding:3rem; gap:3rem; align-items:center;
+  transition:background .4s;
+}
+.project:hover { background:rgba(255,255,255,.012); }
+.project:last-child { border-bottom:1px solid rgba(237,232,223,.07); }
+.project.reverse { direction:rtl; }
+.project.reverse > * { direction:ltr; }
+
+.project-image {
+  position:relative; overflow:hidden; background:#0f1410;
+  aspect-ratio:4/3; max-height:340px;
+  border:1px solid rgba(237,232,223,.06);
+}
+.project-image img {
+  width:100%; height:100%; object-fit:cover; display:block;
+  transform:scale(1.06); transition:transform .8s cubic-bezier(.25,.46,.45,.94),filter .8s;
+  filter:saturate(.65) brightness(.8);
+}
+.project:hover .project-image img { transform:scale(1); filter:saturate(.9) brightness(.88); }
+.project-image-overlay { position:absolute; inset:0; background:linear-gradient(to right,rgba(12,15,13,.25),transparent); }
+.project.reverse .project-image-overlay { background:linear-gradient(to left,rgba(12,15,13,.25),transparent); }
+.project-num {
+  position:absolute; top:.8rem; left:.8rem;
+  font-family:'Space Mono',monospace; font-size:9px;
+  letter-spacing:.2em; color:rgba(237,232,223,.4);
+}
+
+.project-info { display:flex; flex-direction:column; justify-content:center; }
+.project-year { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.3em; color:var(--rose); text-transform:uppercase; margin-bottom:1rem; }
+.project-title { font-size:clamp(1.8rem,3vw,3rem); font-weight:300; line-height:1.1; margin-bottom:1rem; }
+.project-title em { font-style:italic; color:var(--muted); }
+.project-desc { font-size:1rem; font-weight:300; line-height:1.8; color:rgba(237,232,223,.6); max-width:380px; margin-bottom:2rem; }
+.project-tags { display:flex; flex-wrap:wrap; gap:.4rem; margin-bottom:2rem; }
+.tag {
+  font-family:'Space Mono',monospace; font-size:8px; letter-spacing:.18em;
+  text-transform:uppercase; border:1px solid rgba(201,132,154,.25);
+  color:rgba(201,132,154,.8); padding:4px 10px;
+}
+.project-btn {
+  display:inline-flex; align-items:center; gap:.8rem;
+  font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.2em;
+  text-transform:uppercase; color:var(--parchment); background:none;
+  border:none; cursor:none; opacity:.45; transition:opacity .3s,gap .3s;
+  width:fit-content; padding:0;
+}
+.project-btn:hover { opacity:1; gap:1.2rem; }
+.project-btn::after { content:'→'; font-size:13px; }
+
+/* About */
+#about {
+  padding:10rem 3rem; display:grid; grid-template-columns:1fr 1.2fr;
+  gap:8rem; align-items:center; border-top:1px solid rgba(237,232,223,.07);
+}
+.about-left { position:relative; }
+.about-big {
+  font-size:clamp(4rem,8vw,9rem); font-weight:300; line-height:.9;
+  color:rgba(237,232,223,.04); position:absolute; top:-2rem; left:-1rem;
+  pointer-events:none; user-select:none;
+}
+.about-heading { font-size:clamp(2.5rem,4vw,4.5rem); font-weight:300; line-height:1.15; margin-bottom:3rem; position:relative; }
+.about-heading em { font-style:italic; color:var(--rose); }
+.about-body { font-size:1.15rem; font-weight:300; line-height:1.85; color:rgba(237,232,223,.68); margin-bottom:1.5rem; }
+.about-body strong { font-weight:400; color:var(--parchment); }
+.skills-label { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.3em; color:var(--rose); text-transform:uppercase; margin-bottom:.8rem; margin-top:2rem; }
+.skills-list { display:flex; flex-wrap:wrap; gap:.4rem; }
+.skill-chip { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.1em; color:rgba(237,232,223,.45); border:1px solid rgba(237,232,223,.09); padding:4px 11px; }
+.about-stat { border-top:1px solid rgba(237,232,223,.09); padding:1.8rem 0; }
+.about-stat:last-child { border-bottom:1px solid rgba(237,232,223,.09); }
+.stat-number { font-size:3.2rem; font-weight:300; color:#8BAF8E; line-height:1; margin-bottom:.3rem; }
+.stat-label { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.2em; color:var(--muted); text-transform:uppercase; }
+
+/* Contact */
+#contact {
+  padding:8rem 3rem; border-top:1px solid rgba(237,232,223,.07);
+  display:grid; grid-template-columns:1fr 1fr; gap:4rem; align-items:end;
+}
+.contact-heading { font-size:clamp(3rem,6vw,7rem); font-weight:300; line-height:.95; }
+.contact-heading em { font-style:italic; color:var(--rose); }
+.contact-details { display:flex; flex-direction:column; gap:.5rem; }
+.contact-item {
+  display:flex; justify-content:space-between; align-items:center;
+  border-top:1px solid rgba(237,232,223,.07); padding:1.2rem 0;
+  text-decoration:none; color:var(--parchment); transition:padding-left .3s;
+}
+.contact-item:hover { padding-left:.5rem; }
+.contact-item:last-child { border-bottom:1px solid rgba(237,232,223,.07); }
+.contact-key { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.25em; color:var(--muted); text-transform:uppercase; }
+.contact-val { font-size:1rem; font-weight:300; color:rgba(237,232,223,.75); }
+.contact-arrow { color:var(--rose); font-size:1.1rem; }
+
+footer {
+  padding:2rem 3rem; border-top:1px solid rgba(237,232,223,.05);
+  display:flex; justify-content:space-between; align-items:center;
+}
+footer p { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.2em; color:rgba(237,232,223,.2); text-transform:uppercase; }
+
+.reveal { opacity:0; transform:translateY(28px); transition:opacity .9s,transform .9s; }
+.reveal.visible { opacity:1; transform:translateY(0); }
+
+/* ── PROJECT DETAIL OVERLAY ── */
+#project-overlay {
+  position:fixed; inset:0; z-index:500;
+  background:var(--ink);
+  transform:translateY(100%);
+  transition:transform .7s cubic-bezier(.77,0,.18,1);
+  overflow-y:auto; overflow-x:hidden;
+}
+#project-overlay.open { transform:translateY(0); }
+
+.overlay-nav {
+  position:sticky; top:0; z-index:10;
+  display:flex; justify-content:space-between; align-items:center;
+  padding:1.8rem 3rem;
+  background:linear-gradient(to bottom, var(--ink) 80%, transparent);
+}
+.overlay-back {
+  font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.25em;
+  text-transform:uppercase; color:var(--parchment); background:none;
+  border:none; cursor:none; opacity:.5; transition:opacity .3s;
+  display:flex; align-items:center; gap:.6rem;
+}
+.overlay-back::before { content:'←'; font-size:13px; }
+.overlay-back:hover { opacity:1; }
+.overlay-index {
+  font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.2em;
+  color:var(--muted); text-transform:uppercase;
+}
+
+.overlay-hero {
+  width:100%; aspect-ratio:16/9; max-height:70vh;
+  overflow:hidden; position:relative;
+}
+.overlay-hero img {
+  width:100%; height:100%; object-fit:cover;
+  filter:saturate(.8) brightness(.85);
+}
+.overlay-hero-fade {
+  position:absolute; bottom:0; left:0; right:0; height:40%;
+  background:linear-gradient(to bottom, transparent, var(--ink));
+}
+
+.overlay-body { padding:4rem 3rem 6rem; max-width:900px; margin:0 auto; }
+.overlay-meta {
+  display:flex; gap:3rem; align-items:baseline;
+  margin-bottom:3rem;
+  border-bottom:1px solid rgba(237,232,223,.07); padding-bottom:2rem;
+}
+.overlay-year { font-family:'Space Mono',monospace; font-size:9px; letter-spacing:.3em; color:var(--rose); text-transform:uppercase; }
+.overlay-tags { display:flex; flex-wrap:wrap; gap:.4rem; }
+.overlay-title { font-size:clamp(2.5rem,5vw,5.5rem); font-weight:300; line-height:1.05; margin-bottom:2rem; }
+.overlay-title em { font-style:italic; color:var(--rose); }
+.overlay-desc { font-size:1.2rem; font-weight:300; line-height:1.9; color:rgba(237,232,223,.7); margin-bottom:3rem; max-width:660px; }
+.overlay-details {
+  display:grid; grid-template-columns:1fr 1fr;
+  gap:1px; background:rgba(237,232,223,.07);
+  border:1px solid rgba(237,232,223,.07); margin-bottom:4rem;
+}
+.detail-cell { background:var(--ink); padding:1.5rem 2rem; }
+.detail-key { font-family:'Space Mono',monospace; font-size:8px; letter-spacing:.25em; color:var(--muted); text-transform:uppercase; margin-bottom:.5rem; }
+.detail-val { font-size:1.05rem; font-weight:300; color:rgba(237,232,223,.8); }
+
+/* Image gallery in overlay */
+.overlay-gallery { display:grid; grid-template-columns:1fr 1fr; gap:1rem; margin-bottom:4rem; }
+.overlay-gallery img { width:100%; aspect-ratio:4/3; object-fit:cover; filter:saturate(.75) brightness(.82); transition:filter .4s; }
+.overlay-gallery img:hover { filter:saturate(1) brightness(.9); }
+.overlay-gallery .wide { grid-column:1/-1; aspect-ratio:16/9; }
+
+@media(max-width:768px){
+  nav { padding:1.5rem; }
+  .intro-name { font-size:clamp(3rem,14vw,7rem); }
+  .hero-name { font-size:clamp(4rem,16vw,8rem); }
+  .hero-descriptor { display:none; }
+  .project { grid-template-columns:1fr; padding:2rem 1.5rem; gap:1.5rem; }
+  .project.reverse { direction:ltr; }
+  .project-image { max-height:220px; }
+  #about { grid-template-columns:1fr; gap:3rem; padding:6rem 1.5rem; }
+  .about-big { display:none; }
+  #contact { grid-template-columns:1fr; padding:5rem 1.5rem; }
+  .work-header { padding:0 1.5rem; }
+  footer { padding:1.5rem; flex-direction:column; gap:.5rem; text-align:center; }
+  #hero { padding:4rem 1.5rem; }
+  .overlay-nav { padding:1.5rem; }
+  .overlay-body { padding:2rem 1.5rem 5rem; }
+  .overlay-details { grid-template-columns:1fr; }
+  .overlay-gallery { grid-template-columns:1fr; }
+  .overlay-gallery .wide { aspect-ratio:4/3; }
+  .overlay-meta { flex-direction:column; gap:1rem; }
+}
+@media(prefers-reduced-motion:reduce){
+  body::before,.hero-grid,.scroll-line{animation:none}
+  .reveal{transition:none}
+  .intro-tag,.intro-name,.intro-hint{animation:none;opacity:1}
+  #project-overlay{transition:none}
+}
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+
+<nav>
+  <a href="#intro" class="nav-name">Ketaki Kurwalkar</a>
+  <ul class="nav-links">
+    <li><a href="#work">Work</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- ── PROJECT DETAIL OVERLAY ── -->
+<div id="project-overlay" role="dialog" aria-modal="true" aria-label="Project detail">
+  <div class="overlay-nav">
+    <button class="overlay-back" id="overlay-back">Back to Work</button>
+    <span class="overlay-index" id="overlay-index"></span>
+  </div>
+  <div class="overlay-hero">
+    <img id="overlay-hero-img" src="" alt="">
+    <div class="overlay-hero-fade"></div>
+  </div>
+  <div class="overlay-body">
+    <div class="overlay-meta">
+      <span class="overlay-year" id="overlay-year"></span>
+      <div class="overlay-tags" id="overlay-tags"></div>
+    </div>
+    <h2 class="overlay-title" id="overlay-title"></h2>
+    <p class="overlay-desc" id="overlay-desc"></p>
+    <div class="overlay-details" id="overlay-details"></div>
+    <div class="overlay-gallery" id="overlay-gallery"></div>
+  </div>
+</div>
+
+<!-- ── INTRO ── -->
+<section id="intro">
+  <canvas id="three-canvas"></canvas>
+  <div class="intro-text">
+    <p class="intro-tag">Architecture &amp; Historic Preservation</p>
+    <h1 class="intro-name">Ketaki<br><em>Kurwalkar</em></h1>
+    <p class="intro-hint">Drag to orbit &nbsp;·&nbsp; Scroll to enter</p>
+  </div>
+  <div class="scroll-hint"><div class="scroll-line"></div><span>Scroll</span></div>
+</section>
+
+<!-- ── HERO ── -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid"></div>
+  <div class="hero-eyebrow">Architecture &amp; Historic Preservation — Temple University</div>
+  <h2 class="hero-name">Building<br><em>Memory</em></h2>
+  <div class="hero-descriptor">
+    <p><span>→</span> Architecture</p>
+    <p><span>→</span> Historic Preservation</p>
+    <p><span>→</span> Philadelphia, PA</p>
+  </div>
+</section>
+
+<!-- ── WORK ── -->
+<section id="work">
+  <div class="work-header reveal">
+    <div>
+      <p class="section-label">Selected Work</p>
+      <h2 class="work-title">Projects &amp;<br><em style="font-style:italic;color:#6B8C74">Explorations</em></h2>
+    </div>
+    <span class="work-count">07 Projects / 2023–2025</span>
+  </div>
+
+  <article class="project reveal" data-project="0">
+    <div class="project-image">
+      <img src="https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=900&q=80" alt="Barrens Maker House">
+      <div class="project-image-overlay"></div><span class="project-num">01</span>
+    </div>
+    <div class="project-info">
+      <p class="project-year">2025</p>
+      <h3 class="project-title">Barrens<br><em>Maker House</em></h3>
+      <p class="project-desc">A maker space rooted in the ecology and industrial memory of the New Jersey Pine Barrens — where craft, community, and landscape converge.</p>
+      <div class="project-tags"><span class="tag">Architecture</span><span class="tag">Community</span><span class="tag">Landscape</span></div>
+      <button class="project-btn">View Project</button>
+    </div>
+  </article>
+
+  <article class="project reverse reveal" data-project="1">
+    <div class="project-image">
+      <img src="https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=900&q=80" alt="CARAS 2025">
+      <div class="project-image-overlay"></div><span class="project-num">02</span>
+    </div>
+    <div class="project-info">
+      <p class="project-year">2025</p>
+      <h3 class="project-title">CARAS<br><em>2025</em></h3>
+      <p class="project-desc">An interdisciplinary design investigation bridging cultural arts, preservation, and spatial storytelling in a Philadelphia context.</p>
+      <div class="project-tags"><span class="tag">Cultural</span><span class="tag">Arts</span><span class="tag">Preservation</span></div>
+      <button class="project-btn">View Project</button>
+    </div>
+  </article>
+
+  <article class="project reveal" data-project="2">
+    <div class="project-image">
+      <img src="https://images.unsplash.com/photo-1555636222-cae831e670b3?w=900&q=80" alt="South Street Community Lab">
+      <div class="project-image-overlay"></div><span class="project-num">03</span>
+    </div>
+    <div class="project-info">
+      <p class="project-year">2025</p>
+      <h3 class="project-title">South Street<br><em>Community Lab</em></h3>
+      <p class="project-desc">Adaptive reuse along Philadelphia's South Street corridor — preserving historic texture while activating neighbourhood-scale programming.</p>
+      <div class="project-tags"><span class="tag">Adaptive Reuse</span><span class="tag">Community</span><span class="tag">Philadelphia</span></div>
+      <button class="project-btn">View Project</button>
+    </div>
+  </article>
+
+  <article class="project reverse reveal" data-project="3">
+    <div class="project-image">
+      <img src="https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=900&q=80" alt="Wissahickon Arts Museum">
+      <div class="project-image-overlay"></div><span class="project-num">04</span>
+    </div>
+    <div class="project-info">
+      <p class="project-year">2024</p>
+      <h3 class="project-title">Wissahickon<br><em>Arts Museum</em></h3>
+      <p class="project-desc">A cultural institution embedded in the natural landscape of Wissahickon Valley — where the museum becomes inseparable from its gorge and forest setting.</p>
+      <div class="project-tags"><span class="tag">Museum</span><span class="tag">Landscape</span><span class="tag">Cultural</span></div>
+      <button class="project-btn">View Project</button>
+    </div>
+  </article>
+
+  <article class="project reveal" data-project="4">
+    <div class="project-image">
+      <img src="https://images.unsplash.com/photo-1545558014-8692077e9b5c?w=900&q=80" alt="M&M Base Connection">
+      <div class="project-image-overlay"></div><span class="project-num">05</span>
+    </div>
+    <div class="project-info">
+      <p class="project-year">2023</p>
+      <h3 class="project-title">M &amp; M Base<br><em>Connection</em></h3>
+      <p class="project-desc">A speculative infrastructure project exploring modular connectivity — form as a diagram of circulation, threshold, and transition between scales.</p>
+      <div class="project-tags"><span class="tag">Speculative</span><span class="tag">Infrastructure</span><span class="tag">Modular</span></div>
+      <button class="project-btn">View Project</button>
+    </div>
+  </article>
+
+  <article class="project reverse reveal" data-project="5">
+    <div class="project-image">
+      <img src="https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=900&q=80" alt="Peacock Ring">
+      <div class="project-image-overlay"></div><span class="project-num">06</span>
+    </div>
+    <div class="project-info">
+      <p class="project-year">2023</p>
+      <h3 class="project-title">Peacock<br><em>Ring</em></h3>
+      <p class="project-desc">An ornamental structure drawing from the iridescent geometry of the peacock feather — a study in pattern, light, and the boundary between jewellery and architecture.</p>
+      <div class="project-tags"><span class="tag">Design</span><span class="tag">Geometry</span><span class="tag">Material</span></div>
+      <button class="project-btn">View Project</button>
+    </div>
+  </article>
+
+  <article class="project reveal" data-project="6">
+    <div class="project-image">
+      <img src="https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=900&q=80" alt="Painting">
+      <div class="project-image-overlay"></div><span class="project-num">07</span>
+    </div>
+    <div class="project-info">
+      <p class="project-year">2023</p>
+      <h3 class="project-title">Painting<br><em>Practice</em></h3>
+      <p class="project-desc">A personal body of work in painting — where colour, texture, and mark-making inform architectural sensibility and spatial intuition.</p>
+      <div class="project-tags"><span class="tag">Painting</span><span class="tag">Fine Arts</span><span class="tag">Visual</span></div>
+      <button class="project-btn">View Project</button>
+    </div>
+  </article>
+</section>
+
+<!-- ABOUT -->
+<section id="about">
+  <div class="about-left reveal">
+    <div class="about-big" aria-hidden="true">KK</div>
+    <p class="section-label">About</p>
+    <h2 class="about-heading">Where Space<br>Meets <em>Memory</em></h2>
+    <p class="about-body">I'm a student at <strong>Temple University</strong> studying Architecture and Historic Preservation with a minor in Art. I see the built environment as a medium for storytelling — one that holds memory, culture, and community within its walls.</p>
+    <p class="about-body">My work lives at the intersection of <strong>preservation and imagination</strong>, exploring how thoughtful design can honour the past while creating space for what comes next.</p>
+    <p class="skills-label">Tools &amp; Software</p>
+    <div class="skills-list">
+      <span class="skill-chip">Rhino 3D</span><span class="skill-chip">Revit</span><span class="skill-chip">AutoCAD</span>
+      <span class="skill-chip">Enscape</span><span class="skill-chip">Lumion</span><span class="skill-chip">V-Ray</span>
+      <span class="skill-chip">D5</span><span class="skill-chip">Illustrator</span><span class="skill-chip">Photoshop</span><span class="skill-chip">InDesign</span>
+    </div>
+  </div>
+  <div class="about-right reveal">
+    <div class="about-stat"><div class="stat-number">07</div><div class="stat-label">Projects across Architecture &amp; Arts</div></div>
+    <div class="about-stat"><div class="stat-number">3+</div><div class="stat-label">Years of design study</div></div>
+    <div class="about-stat"><div class="stat-number">10</div><div class="stat-label">Design &amp; visualisation tools</div></div>
+    <div class="about-stat"><div class="stat-number">∞</div><div class="stat-label">Worlds left to build</div></div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section id="contact">
+  <div class="reveal">
+    <p class="section-label">Contact</p>
+    <h2 class="contact-heading">Let's Build<br><em>Something</em></h2>
+  </div>
+  <div class="contact-details reveal">
+    <a href="mailto:ketakikurwalkar@temple.edu" class="contact-item">
+      <span class="contact-key">Email</span><span class="contact-val">ketakikurwalkar@temple.edu</span><span class="contact-arrow">↗</span>
+    </a>
+    <a href="https://www.linkedin.com/in/ketaki-kurwalkar" target="_blank" class="contact-item">
+      <span class="contact-key">LinkedIn</span><span class="contact-val">ketaki-kurwalkar</span><span class="contact-arrow">↗</span>
+    </a>
+    <a href="https://www.instagram.com/ketaki_studio/" target="_blank" class="contact-item">
+      <span class="contact-key">Instagram</span><span class="contact-val">@ketaki_studio</span><span class="contact-arrow">↗</span>
+    </a>
+  </div>
+</section>
+
+<footer>
+  <p>© 2025 Ketaki Kurwalkar</p>
+  <p>Architecture &amp; Historic Preservation — Temple University, Philadelphia</p>
+</footer>
+
+<script>
+// ── Project data ──
+// Replace the src arrays with your own images. Each project can have multiple gallery images.
+const PROJECTS = [
+  {
+    num:'01', year:'2025',
+    title:'Barrens<br><em>Maker House</em>',
+    desc:'A maker space rooted in the ecology and industrial memory of the New Jersey Pine Barrens. The project draws on vernacular building traditions and local material culture — timber, sand, glass — to create a workshop community embedded in the landscape rather than imposed upon it.',
+    tags:['Architecture','Community','Landscape'],
+    location:'New Jersey Pine Barrens', type:'New Construction', status:'Academic Project',
+    heroSrc:'https://images.unsplash.com/photo-1487958449943-2429e8be8625?w=1400&q=85',
+    gallery:[
+      {src:'https://images.unsplash.com/photo-1481026469463-66327c86e544?w=900&q=80', wide:true},
+      {src:'https://images.unsplash.com/photo-1516156008625-3a9d6067fab5?w=700&q=80'},
+      {src:'https://images.unsplash.com/photo-1464146072230-91cabc968266?w=700&q=80'},
+    ]
+  },
+  {
+    num:'02', year:'2025',
+    title:'CARAS<br><em>2025</em>',
+    desc:'An interdisciplinary investigation into the role of cultural arts spaces in preserving community identity. CARAS proposes a flexible arts centre in Philadelphia that holds both heritage programming and contemporary practice under one adaptive roof.',
+    tags:['Cultural','Arts','Preservation'],
+    location:'Philadelphia, PA', type:'Mixed-Use Cultural', status:'Academic Project',
+    heroSrc:'https://images.unsplash.com/photo-1524492412937-b28074a5d7da?w=1400&q=85',
+    gallery:[
+      {src:'https://images.unsplash.com/photo-1541178735493-479c1a27ed24?w=900&q=80', wide:true},
+      {src:'https://images.unsplash.com/photo-1504439904031-93ded9f93e4e?w=700&q=80'},
+      {src:'https://images.unsplash.com/photo-1490682143684-14369e18dce8?w=700&q=80'},
+    ]
+  },
+  {
+    num:'03', year:'2025',
+    title:'South Street<br><em>Community Lab</em>',
+    desc:'An adaptive reuse proposal along Philadelphia\'s South Street corridor. The project reclaims a mid-century commercial building, threading new programming — workshops, childcare, gathering space — through its existing structural bones while preserving the street\'s historic character.',
+    tags:['Adaptive Reuse','Community','Philadelphia'],
+    location:'South Street, Philadelphia', type:'Adaptive Reuse', status:'Academic Project',
+    heroSrc:'https://images.unsplash.com/photo-1555636222-cae831e670b3?w=1400&q=85',
+    gallery:[
+      {src:'https://images.unsplash.com/photo-1598902108854-10e335adac99?w=900&q=80', wide:true},
+      {src:'https://images.unsplash.com/photo-1503387762-592deb58ef4e?w=700&q=80'},
+      {src:'https://images.unsplash.com/photo-1558618666-fcd25c85cd64?w=700&q=80'},
+    ]
+  },
+  {
+    num:'04', year:'2024',
+    title:'Wissahickon<br><em>Arts Museum</em>',
+    desc:'A cultural institution designed to be inseparable from its site — the dramatic gorge and forest of Wissahickon Valley Park. The museum uses the topography as its primary organising device: galleries are carved into the hillside, and the building reveals views of the creek as you move through the collection.',
+    tags:['Museum','Landscape','Cultural'],
+    location:'Wissahickon Valley, Philadelphia', type:'Cultural Institution', status:'Academic Project',
+    heroSrc:'https://images.unsplash.com/photo-1518998053901-5348d3961a04?w=1400&q=85',
+    gallery:[
+      {src:'https://images.unsplash.com/photo-1530521954074-e64f6810b32d?w=900&q=80', wide:true},
+      {src:'https://images.unsplash.com/photo-1580674285054-bed31e145f59?w=700&q=80'},
+      {src:'https://images.unsplash.com/photo-1565967511849-76a60a516170?w=700&q=80'},
+    ]
+  },
+  {
+    num:'05', year:'2023',
+    title:'M &amp; M Base<br><em>Connection</em>',
+    desc:'A speculative infrastructure project exploring modular connectivity. The scheme proposes a system of interlocking base units that can aggregate into larger structures — a kit of parts for rapid, reversible assembly that questions permanence as an architectural value.',
+    tags:['Speculative','Infrastructure','Modular'],
+    location:'—', type:'Speculative Design', status:'Academic Project',
+    heroSrc:'https://images.unsplash.com/photo-1545558014-8692077e9b5c?w=1400&q=85',
+    gallery:[
+      {src:'https://images.unsplash.com/photo-1517581177682-a085bb7ffb15?w=900&q=80', wide:true},
+      {src:'https://images.unsplash.com/photo-1581094651181-35942459ef62?w=700&q=80'},
+      {src:'https://images.unsplash.com/photo-1504307651254-35680f356dfd?w=700&q=80'},
+    ]
+  },
+  {
+    num:'06', year:'2023',
+    title:'Peacock<br><em>Ring</em>',
+    desc:'An ornamental object drawing from the iridescent geometry of the peacock feather. The ring is constructed from layered metal sheets laser-cut into repeating chevron forms that shift colour with angle of light — a meditation on pattern, material, and the micro-scale of architectural thinking.',
+    tags:['Design','Geometry','Material'],
+    location:'—', type:'Jewellery / Object Design', status:'Academic Project',
+    heroSrc:'https://images.unsplash.com/photo-1509316785289-025f5b846b35?w=1400&q=85',
+    gallery:[
+      {src:'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?w=900&q=80', wide:true},
+      {src:'https://images.unsplash.com/photo-1601121141461-9d6647bef0a1?w=700&q=80'},
+      {src:'https://images.unsplash.com/photo-1605100804763-247f67b3557e?w=700&q=80'},
+    ]
+  },
+  {
+    num:'07', year:'2023',
+    title:'Painting<br><em>Practice</em>',
+    desc:'A personal body of work in painting spanning studies in colour, texture, and light. The practice feeds directly into architectural work — the act of painting trains the eye to see how materials behave, how light moves, and how a surface can carry emotional weight beyond its physical properties.',
+    tags:['Painting','Fine Arts','Visual'],
+    location:'Philadelphia, PA', type:'Studio Practice', status:'Ongoing',
+    heroSrc:'https://images.unsplash.com/photo-1541961017774-22349e4a1262?w=1400&q=85',
+    gallery:[
+      {src:'https://images.unsplash.com/photo-1579965342575-16428a7c8881?w=900&q=80', wide:true},
+      {src:'https://images.unsplash.com/photo-1513364776144-60967b0f800f?w=700&q=80'},
+      {src:'https://images.unsplash.com/photo-1549289524-06cf8837ace5?w=700&q=80'},
+    ]
+  }
+];
+
+// ── Custom cursor ──
+const cursor = document.getElementById('cursor');
+const ring   = document.getElementById('cursor-ring');
+let mx=0,my=0,rx=0,ry=0;
+document.addEventListener('mousemove', e=>{ mx=e.clientX; my=e.clientY; cursor.style.left=mx+'px'; cursor.style.top=my+'px'; });
+(function animRing(){ rx+=(mx-rx)*.1; ry+=(my-ry)*.1; ring.style.left=rx+'px'; ring.style.top=ry+'px'; requestAnimationFrame(animRing); })();
+function setCursorLarge(){ cursor.style.width='14px'; cursor.style.height='14px'; ring.style.width='52px'; ring.style.height='52px'; }
+function setCursorSmall(){ cursor.style.width='7px'; cursor.style.height='7px'; ring.style.width='32px'; ring.style.height='32px'; }
+document.querySelectorAll('a,button,.project').forEach(el=>{
+  el.addEventListener('mouseenter', setCursorLarge);
+  el.addEventListener('mouseleave', setCursorSmall);
+});
+
+// ── Scroll reveal ──
+const obs = new IntersectionObserver(entries=>{
+  entries.forEach(e=>{ if(e.isIntersecting){ setTimeout(()=>e.target.classList.add('visible'),80); obs.unobserve(e.target); } });
+},{threshold:.1});
+document.querySelectorAll('.reveal').forEach(el=>obs.observe(el));
+
+// ── Parallax project images ──
+if(!window.matchMedia('(prefers-reduced-motion:reduce)').matches){
+  window.addEventListener('scroll',()=>{
+    document.querySelectorAll('.project-image').forEach(img=>{
+      const rect=img.getBoundingClientRect();
+      const pct=(rect.top+rect.height/2-window.innerHeight/2)/window.innerHeight;
+      const el=img.querySelector('img'); if(el) el.style.transform=`scale(1.06) translateY(${pct*16}px)`;
+    });
+  });
+}
+
+// ── Project overlay ──
+const overlay   = document.getElementById('project-overlay');
+const oBack     = document.getElementById('overlay-back');
+const oIndex    = document.getElementById('overlay-index');
+const oHeroImg  = document.getElementById('overlay-hero-img');
+const oYear     = document.getElementById('overlay-year');
+const oTags     = document.getElementById('overlay-tags');
+const oTitle    = document.getElementById('overlay-title');
+const oDesc     = document.getElementById('overlay-desc');
+const oDetails  = document.getElementById('overlay-details');
+const oGallery  = document.getElementById('overlay-gallery');
+
+function openProject(idx){
+  const p = PROJECTS[idx];
+  oIndex.textContent = `Project ${p.num} / 07`;
+  oHeroImg.src = p.heroSrc; oHeroImg.alt = p.title.replace(/<[^>]+>/g,'');
+  oYear.textContent = p.year;
+  oTags.innerHTML = p.tags.map(t=>`<span class="tag">${t}</span>`).join('');
+  oTitle.innerHTML = p.title;
+  oDesc.textContent = p.desc;
+  oDetails.innerHTML = `
+    <div class="detail-cell"><div class="detail-key">Location</div><div class="detail-val">${p.location}</div></div>
+    <div class="detail-cell"><div class="detail-key">Type</div><div class="detail-val">${p.type}</div></div>
+    <div class="detail-cell"><div class="detail-key">Year</div><div class="detail-val">${p.year}</div></div>
+    <div class="detail-cell"><div class="detail-key">Status</div><div class="detail-val">${p.status}</div></div>
+  `;
+  oGallery.innerHTML = p.gallery.map(g=>`<img src="${g.src}" alt="" class="${g.wide?'wide':''}" loading="lazy">`).join('');
+  overlay.scrollTop = 0;
+  overlay.classList.add('open');
+  document.body.style.overflow='hidden';
+}
+
+function closeOverlay(){
+  overlay.classList.remove('open');
+  document.body.style.overflow='';
+}
+
+oBack.addEventListener('click', closeOverlay);
+document.addEventListener('keydown', e=>{ if(e.key==='Escape') closeOverlay(); });
+
+document.querySelectorAll('.project').forEach(el=>{
+  el.addEventListener('click', ()=> openProject(+el.dataset.project));
+});
+
+// ── Pure Canvas 2D wireframe building ──
+(function(){
+  const canvas = document.getElementById('three-canvas');
+  const ctx = canvas.getContext('2d');
+  const DPR = Math.min(window.devicePixelRatio||1, 2);
+
+  function resize(){
+    canvas.width  = window.innerWidth  * DPR;
+    canvas.height = window.innerHeight * DPR;
+    canvas.style.width  = window.innerWidth  + 'px';
+    canvas.style.height = window.innerHeight + 'px';
+  }
+  resize(); window.addEventListener('resize', resize);
+
+  let rotX=0.28, rotY=0.35, targetX=0.28, targetY=0.35;
+  let dragging=false, lastX=0, lastY=0;
+
+  canvas.addEventListener('mousedown', e=>{ dragging=true; lastX=e.clientX; lastY=e.clientY; });
+  window.addEventListener('mouseup', ()=>{ dragging=false; });
+  window.addEventListener('mousemove', e=>{
+    if(!dragging) return;
+    targetY += (e.clientX-lastX)*0.007;
+    targetX += (e.clientY-lastY)*0.007;
+    targetX = Math.max(-0.65, Math.min(0.65, targetX));
+    lastX=e.clientX; lastY=e.clientY;
+  });
+  canvas.addEventListener('touchstart', e=>{ lastX=e.touches[0].clientX; lastY=e.touches[0].clientY; },{passive:true});
+  canvas.addEventListener('touchmove', e=>{
+    targetY += (e.touches[0].clientX-lastX)*0.007;
+    targetX += (e.touches[0].clientY-lastY)*0.007;
+    targetX = Math.max(-0.65, Math.min(0.65, targetX));
+    lastX=e.touches[0].clientX; lastY=e.touches[0].clientY;
+  },{passive:true});
+
+  function project(x, y, z){
+    const cx = canvas.width/2, cy = canvas.height/2;
+    const scale = Math.min(canvas.width, canvas.height) * 0.17;
+    const cosX=Math.cos(rotX), sinX=Math.sin(rotX);
+    const cosY=Math.cos(rotY), sinY=Math.sin(rotY);
+    const x1=x*cosY+z*sinY, z1=-x*sinY+z*cosY;
+    const y1=y*cosX-z1*sinX, z2=y*sinX+z1*cosX;
+    const p=6/(6+z2);
+    return { sx: cx+x1*scale*p, sy: cy+y1*scale*p };
+  }
+
+  const BOX_EDGES=[[0,1],[1,2],[2,3],[3,0],[4,5],[5,6],[6,7],[7,4],[0,4],[1,5],[2,6],[3,7]];
+  function drawBox(x,y,z,w,h,d,color,alpha){
+    const hw=w/2, hh=h/2, hd=d/2;
+    const v=[
+      [x-hw,y-hh,z-hd],[x+hw,y-hh,z-hd],[x+hw,y+hh,z-hd],[x-hw,y+hh,z-hd],
+      [x-hw,y-hh,z+hd],[x+hw,y-hh,z+hd],[x+hw,y+hh,z+hd],[x-hw,y+hh,z+hd]
+    ].map(([a,b,c])=>project(a,b,c));
+    ctx.strokeStyle=color; ctx.globalAlpha=alpha; ctx.lineWidth=DPR;
+    BOX_EDGES.forEach(([a,b])=>{
+      ctx.beginPath(); ctx.moveTo(v[a].sx,v[a].sy); ctx.lineTo(v[b].sx,v[b].sy); ctx.stroke();
+    });
+    ctx.globalAlpha=1;
+  }
+
+  let t=0, visible=true;
+  new IntersectionObserver(e=>{ visible=e[0].isIntersecting; },{threshold:0})
+    .observe(document.getElementById('intro'));
+
+  (function loop(){
+    requestAnimationFrame(loop);
+    if(!visible) return;
+    t+=0.008;
+    if(!dragging) targetY+=0.0025;
+    rotX+=(targetX-rotX)*0.06; rotY+=(targetY-rotY)*0.06;
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    const fy=Math.sin(t)*0.06;
+    drawBox(0,    fy,      0,    1.0, 2.8, 0.7, '#8BAF8E', 0.65);
+    drawBox(0,    fy+2.0,  0,    0.65,1.2, 0.5, '#C9849A', 0.60);
+    drawBox(-0.8, fy-0.6,  0,    0.55,1.6, 0.7, '#4A6057', 0.40);
+    drawBox(0,    fy+2.62, 0,    0.65,0.06,0.5, '#C9849A', 0.55);
+    ctx.strokeStyle='#3a5a44'; ctx.globalAlpha=0.18; ctx.lineWidth=0.5*DPR;
+    for(let i=-3;i<=3;i++){
+      const a=project(i*0.6,fy-1.45,-1.8), b=project(i*0.6,fy-1.45,1.8);
+      const c=project(-1.8,fy-1.45,i*0.6), d=project(1.8,fy-1.45,i*0.6);
+      ctx.beginPath(); ctx.moveTo(a.sx,a.sy); ctx.lineTo(b.sx,b.sy); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(c.sx,c.sy); ctx.lineTo(d.sx,d.sy); ctx.stroke();
+    }
+    ctx.globalAlpha=1;
+  })();
+})();
+</script>
+</body>
+</html>
